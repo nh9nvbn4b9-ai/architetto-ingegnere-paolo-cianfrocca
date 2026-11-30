@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Studio Zerboni · Arch. Luca Zerboni · Como</title>
+  <meta name="description" content="Studio Zerboni, Arch. Luca Zerboni – studio di architettura a Como. Consulenza tecnica, pratiche edilizie e catastali, detrazioni fiscali, direzione lavori.">
+  <meta name="theme-color" content="#0f0e0d">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="preload" as="image" href="assets/frames/f001.webp">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ============ HEADER + MENU A TENDINA ============ -->
+  <header class="topbar" id="topbar">
+    <a href="#home" class="brand" aria-label="Studio Zerboni – torna all'inizio">
+      <span class="brand-mark">Z</span>
+      <span class="brand-text">Studio Zerboni</span>
+    </a>
+    <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="menuPanel">
+      <span class="menu-label">Menu</span>
+      <span class="menu-icon" aria-hidden="true"><i></i><i></i></span>
+    </button>
+  </header>
+
+  <nav class="menu-panel" id="menuPanel" aria-label="Sezioni del sito" hidden>
+    <div class="menu-inner">
+      <p class="menu-kicker">Studio Zerboni · Arch. Luca Zerboni</p>
+      <ul class="menu-list">
+        <li><a href="#home"><span class="n">01</span>Home</a></li>
+        <li><a href="#servizi"><span class="n">02</span>Servizi</a></li>
+        <li><a href="#progetta"><span class="n">03</span>Progetta la tua casa</a></li>
+        <li><a href="#contatti"><span class="n">04</span>Richiedi una consulenza</a></li>
+      </ul>
+      <div class="menu-foot">
+        <a href="tel:+39031242691">031 242 691</a>
+        <a href="mailto:studiozerboni@gmail.com">studiozerboni@gmail.com</a>
+      </div>
+    </div>
+  </nav>
+  <div class="menu-scrim" id="menuScrim" hidden></div>
+
+  <main>
+    <!-- ============ HOME ============ -->
+    <section class="hero" id="home">
+      <canvas class="hero-backdrop" id="backdrop" aria-hidden="true"></canvas>
+
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow reveal">Arch. Luca Zerboni · Como</p>
+          <h1 class="hero-title reveal">Studio<br><em>Zerboni</em></h1>
+          <div class="hero-ctas reveal">
+            <a href="#contatti" class="btn btn-primary">Richiedi una consulenza</a>
+            <a href="#progetta" class="btn btn-ghost">Progetta la tua casa</a>
+          </div>
+        </div>
+
+        <figure class="stage" id="stage">
+          <canvas id="scrub" role="img" aria-label="Animazione: una casa prende forma dal terreno fino agli interni"></canvas>
+          <figcaption class="stage-ui">
+            <span class="hint" id="hint">
+              <span class="hint-dot" aria-hidden="true"></span>
+              <span class="hint-desktop">Muovi il mouse per costruire la casa</span>
+              <span class="hint-touch">Scorri il dito sull'immagine</span>
+            </span>
+            <button class="replay" id="replay" type="button" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+              Rivedi
+            </button>
+            <span class="progress" aria-hidden="true"><span id="progressBar"></span></span>
+          </figcaption>
+        </figure>
+      </div>
+
+      <a href="#servizi" class="scroll-cue" aria-label="Vai ai servizi"><span></span></a>
+    </section>
+
+    <!-- ============ SERVIZI ============ -->
+    <section class="section services" id="servizi">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="eyebrow">02 — Servizi</p>
+          <h2 class="section-title">Architetto</h2>
+          <p class="section-lead">Dalla prima consulenza alla consegna delle chiavi: un unico interlocutore per progetto, pratiche e cantiere.</p>
+        </header>
+
+        <ol class="service-list">
+          <li class="service reveal">
+            <span class="service-n">01</span>
+            <h3>Consulenza tecnica</h3>
+            <p>Sopralluoghi e pareri tecnici per valutare immobili, interventi e fattibilità prima di ogni decisione.</p>
+          </li>
+          <li class="service reveal">
+            <span class="service-n">02</span>
+            <h3>Detrazioni Fiscali Ristrutturazioni Edilizie</h3>
+            <p>Verifica dei requisiti e gestione della documentazione per accedere ai bonus sulle ristrutturazioni.</p>
+          </li>
+          <li class="service reveal">
+            <span class="service-n">03</span>
+            <h3>Detrazioni Fiscali Riqualificazioni Energetiche</h3>
+            <p>Interventi di efficientamento energetico con pratiche e asseverazioni per le detrazioni.</p>
+          </li>
+          <li class="service reveal">
+            <span class="service-n">04</span>
+            <h3>Pratiche edilizie</h3>
+            <p>CILA, SCIA, permessi di costruire e sanatorie: seguiamo l'iter con il Comune dall'inizio alla fine.</p>
+          </li>
+          <li class="service reveal">
+            <span class="service-n">05</span>
+            <h3>Pratiche catastali</h3>
+            <p>Accatastamenti, variazioni e aggiornamento delle planimetrie per un immobile sempre in regola.</p>
+          </li>
+          <li class="service reveal">
+            <span class="service-n">06</span>
+            <h3>Direzione Lavori</h3>
+            <p>Coordinamento del cantiere e controllo di qualità, tempi e costi fino alla consegna.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============ PROGETTA LA TUA CASA ============ -->
+    <section class="section design" id="progetta">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="eyebrow">03 — Progetta la tua casa</p>
+          <h2 class="section-title">Progetta la tua <em>casa</em></h2>
+        </header>
+        <div class="soon reveal">
+          <span class="soon-badge">In arrivo</span>
+          <p>Questa sezione è in preparazione.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ RICHIEDI UNA CONSULENZA ============ -->
+    <section class="section contact" id="contatti">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="eyebrow">04 — Contatti</p>
+          <h2 class="section-title">Richiedi una <em>consulenza</em></h2>
+          <p class="section-lead">Scegli il modo che preferisci: rispondiamo in tempi brevi.</p>
+        </header>
+
+        <a class="appointment reveal" href="https://share.google/FX5TcCqCVYZt6AVTm" target="_blank" rel="noopener">
+          <span class="appointment-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M9 15l2 2 4-4"/></svg>
+          </span>
+          <span class="appointment-text">
+            <small>Fissa un appuntamento</small>
+            <strong>Prenota il tuo incontro in studio</strong>
+          </span>
+          <span class="arrow" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </span>
+        </a>
+
+        <div class="contact-grid">
+          <a class="contact-card reveal" href="tel:+39031242691">
+            <span class="c-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></span>
+            <span class="c-label">Telefono</span>
+            <span class="c-value">031 242 691</span>
+          </a>
+          <a class="contact-card reveal" href="https://wa.me/393337922425" target="_blank" rel="noopener">
+            <span class="c-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 8.5c0 3.3 3.2 6.5 6.5 6.5l1-1.6-2-1-1 .8a4.6 4.6 0 0 1-2.7-2.7l.8-1-1-2z"/></svg></span>
+            <span class="c-label">WhatsApp</span>
+            <span class="c-value">333 792 2425</span>
+          </a>
+          <a class="contact-card reveal" href="mailto:studiozerboni@gmail.com">
+            <span class="c-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span>
+            <span class="c-label">Email</span>
+            <span class="c-value">studiozerboni@gmail.com</span>
+          </a>
+          <a class="contact-card reveal" href="https://www.facebook.com/share/1ME91Cnouf/?mibextid=wwXIfr" target="_blank" rel="noopener">
+            <span class="c-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15 3h-2.5A4.5 4.5 0 0 0 8 7.5V10H5.5v3.5H8V21h3.5v-7.5h3l.5-3.5h-3.5V7.8c0-.8.5-1.3 1.3-1.3H15z"/></svg></span>
+            <span class="c-label">Facebook</span>
+            <span class="c-value">Studio Zerboni</span>
+          </a>
+        </div>
+
+        <div class="visit reveal">
+          <div class="visit-info">
+            <p class="eyebrow">Vieni a trovarci</p>
+            <address>
+              Via Francesco Anzani, 40<br>
+              22100 Como CO
+            </address>
+            <a class="btn btn-ghost" href="https://www.google.com/maps/search/?api=1&amp;query=Via+Francesco+Anzani+40+22100+Como+CO" target="_blank" rel="noopener">Indicazioni stradali</a>
+          </div>
+          <div class="visit-map">
+            <iframe title="Mappa: Via Francesco Anzani 40, Como" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+              src="https://www.google.com/maps?q=Via+Francesco+Anzani+40,+22100+Como+CO&amp;z=16&amp;output=embed"></iframe>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <span class="brand"><span class="brand-mark">Z</span><span class="brand-text">Studio Zerboni</span></span>
+      <span>Arch. Luca Zerboni · Via Francesco Anzani, 40 · 22100 Como</span>
+      <span>© <span id="year">2026</span></span>
+    </div>
+  </footer>
+
+  <script src="js/main.js" defer></script>
+</body>
+</html>
