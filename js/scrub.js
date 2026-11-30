@@ -3,7 +3,10 @@
   'use strict';
 
   const FRAME_COUNT = 193;
-  const src = (i) => `assets/frames/f${String(i + 1).padStart(3, '0')}.webp`;
+  // su computer i fotogrammi in alta risoluzione, sul telefono quelli leggeri
+  const desktop = window.matchMedia('(min-width: 861px)').matches;
+  const dir = desktop ? 'assets/frames-hd' : 'assets/frames';
+  const src = (i) => `${dir}/f${String(i + 1).padStart(3, '0')}.webp`;
 
   const hero = document.getElementById('home');
   const canvas = document.getElementById('scrub');
@@ -67,7 +70,7 @@
     const ir = img.naturalWidth / img.naturalHeight, cr = cw / ch;
     let w, h;
     if (ir > cr) { h = ch; w = h * ir; } else { w = cw; h = w / ir; }
-    geom = [(cw - w) / 2, (ch - h) * 0.55, w, h];
+    geom = [(cw - w) / 2, (ch - h) * (desktop ? 0.5 : 0.55), w, h];
     return geom;
   };
 
