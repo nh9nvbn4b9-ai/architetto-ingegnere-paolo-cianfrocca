@@ -9,7 +9,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="preload" as="image" href="assets/frames/f001.webp">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -31,9 +30,10 @@
       <p class="menu-kicker">Studio Zerboni · Arch. Luca Zerboni</p>
       <ul class="menu-list">
         <li><a href="#home"><span class="n">01</span>Home</a></li>
-        <li><a href="#servizi"><span class="n">02</span>Servizi</a></li>
-        <li><a href="#progetta"><span class="n">03</span>Progetta la tua casa</a></li>
-        <li><a href="#contatti"><span class="n">04</span>Richiedi una consulenza</a></li>
+        <li><a href="#chi-siamo"><span class="n">02</span>Chi siamo</a></li>
+        <li><a href="#servizi"><span class="n">03</span>Servizi</a></li>
+        <li><a href="#progetta"><span class="n">04</span>Progetta la tua casa</a></li>
+        <li><a href="#contatti"><span class="n">05</span>Richiedi una consulenza</a></li>
       </ul>
       <div class="menu-foot">
         <a href="tel:+39031242691">031 242 691</a>
@@ -46,7 +46,7 @@
   <main>
     <!-- ============ HOME ============ -->
     <section class="hero" id="home">
-      <canvas class="hero-backdrop" id="backdrop" aria-hidden="true"></canvas>
+      <canvas class="hero-scene" id="scene" aria-label="Animazione interattiva: una villa si costruisce sul terreno muovendo il mouse"></canvas>
 
       <div class="hero-grid">
         <div class="hero-copy">
@@ -57,32 +57,73 @@
             <a href="#progetta" class="btn btn-ghost">Progetta la tua casa</a>
           </div>
         </div>
-
-        <figure class="stage" id="stage">
-          <canvas id="scrub" role="img" aria-label="Animazione: una casa prende forma dal terreno fino agli interni"></canvas>
-          <figcaption class="stage-ui">
-            <span class="hint" id="hint">
-              <span class="hint-dot" aria-hidden="true"></span>
-              <span class="hint-desktop">Muovi il mouse per costruire la casa</span>
-              <span class="hint-touch">Scorri il dito sull'immagine</span>
-            </span>
-            <button class="replay" id="replay" type="button" hidden>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
-              Rivedi
-            </button>
-            <span class="progress" aria-hidden="true"><span id="progressBar"></span></span>
-          </figcaption>
-        </figure>
       </div>
 
-      <a href="#servizi" class="scroll-cue" aria-label="Vai ai servizi"><span></span></a>
+      <div class="build-ui">
+        <span class="hint" id="hint">
+          <span class="hint-dot" aria-hidden="true"></span>
+          <span class="hint-desktop">Muovi il mouse per costruire la casa</span>
+          <span class="hint-touch">Trascina il dito per costruire la casa</span>
+        </span>
+        <div class="build-status">
+          <span class="phase" id="phase" aria-live="polite">Il terreno</span>
+          <button class="replay" id="replay" type="button" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+            Ricostruisci
+          </button>
+        </div>
+        <span class="progress" aria-hidden="true"><span id="progressBar"></span></span>
+      </div>
+
+      <a href="#chi-siamo" class="scroll-cue" aria-label="Vai a Chi siamo"><span></span></a>
+    </section>
+
+    <!-- ============ CHI SIAMO ============ -->
+    <section class="section about" id="chi-siamo">
+      <div class="wrap">
+        <div class="about-grid">
+          <header class="section-head reveal">
+            <p class="eyebrow">02 — Chi siamo</p>
+            <h2 class="section-title">Architettura <em>su misura</em>, a Como</h2>
+          </header>
+          <div class="about-text reveal">
+            <p class="about-lead">Studio Zerboni è lo studio dell'Arch. Luca Zerboni, in via Francesco Anzani a Como. Progettiamo e seguiamo case e interventi residenziali, dalla nuova costruzione alla ristrutturazione.</p>
+            <p>Il nostro modo di lavorare è concreto: ascoltare chi abiterà gli spazi, trovare la soluzione tecnica giusta e accompagnare il cliente in ogni passaggio, dalle pratiche in Comune alle detrazioni fiscali, fino alla chiusura del cantiere.</p>
+            <p>Crediamo che una buona casa nasca dall'equilibrio tra luce, materiali ed efficienza energetica, nel rispetto del paesaggio del Lario in cui viviamo e lavoriamo.</p>
+          </div>
+        </div>
+
+        <ol class="method">
+          <li class="method-step reveal">
+            <span class="method-n">1</span>
+            <h3>Ascolto</h3>
+            <p>Un primo incontro e un sopralluogo per capire esigenze, budget e tempi.</p>
+          </li>
+          <li class="method-step reveal">
+            <span class="method-n">2</span>
+            <h3>Progetto</h3>
+            <p>Soluzioni disegnate su misura, con pratiche e detrazioni pianificate fin dall'inizio.</p>
+          </li>
+          <li class="method-step reveal">
+            <span class="method-n">3</span>
+            <h3>Cantiere</h3>
+            <p>Direzione lavori costante fino alla consegna, con un unico referente.</p>
+          </li>
+        </ol>
+
+        <dl class="facts reveal">
+          <div><dt>Studio</dt><dd>Via Francesco Anzani, 40 · Como</dd></div>
+          <div><dt>Orari</dt><dd>Lunedì – venerdì, 9:00 – 18:00</dd></div>
+          <div><dt>Referente</dt><dd>Arch. Luca Zerboni</dd></div>
+        </dl>
+      </div>
     </section>
 
     <!-- ============ SERVIZI ============ -->
     <section class="section services" id="servizi">
       <div class="wrap">
         <header class="section-head reveal">
-          <p class="eyebrow">02 — Servizi</p>
+          <p class="eyebrow">03 — Servizi</p>
           <h2 class="section-title">Architetto</h2>
           <p class="section-lead">Dalla prima consulenza alla consegna delle chiavi: un unico interlocutore per progetto, pratiche e cantiere.</p>
         </header>
@@ -126,7 +167,7 @@
     <section class="section design" id="progetta">
       <div class="wrap">
         <header class="section-head reveal">
-          <p class="eyebrow">03 — Progetta la tua casa</p>
+          <p class="eyebrow">04 — Progetta la tua casa</p>
           <h2 class="section-title">Progetta la tua <em>casa</em></h2>
         </header>
         <div class="soon reveal">
@@ -140,7 +181,7 @@
     <section class="section contact" id="contatti">
       <div class="wrap">
         <header class="section-head reveal">
-          <p class="eyebrow">04 — Contatti</p>
+          <p class="eyebrow">05 — Contatti</p>
           <h2 class="section-title">Richiedi una <em>consulenza</em></h2>
           <p class="section-lead">Scegli il modo che preferisci: rispondiamo in tempi brevi.</p>
         </header>
@@ -207,6 +248,8 @@
     </div>
   </footer>
 
+  <script src="js/vendor/three.min.js" defer></script>
+  <script src="js/hero3d.js" defer></script>
   <script src="js/main.js" defer></script>
 </body>
 </html>
