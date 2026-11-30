@@ -546,14 +546,29 @@
   const defaultEdits = () => ({ color: null, material: null, matScale: 1, bright: 1, scale: 1, dx: 0, dy: 0, removed: false, image: null });
   const hasEdits = (o) => { const e = o.edits, d = defaultEdits(); return Object.keys(d).some((k) => e[k] !== d[k]); };
 
-  function makeObject(r, seed, tol) {
-    const o = { id: nextObjId++, seed, tol, add: new Set(), rem: new Set(), sps: [], type: 'oggetto', edits: defaultEdits() };
+  function makeObject(r, seed, tol, sam) {
+    const o = { id: nextObjId++, seed, tol, add: new Set(), rem: new Set(), sps: [], type: 'oggetto', edits: defaultEdits(), sam: null };
     r.objects.push(o);
-    setObjectSps(r, o, grow(r, seed, tol, o.id, o.rem));
+    const g = grow(r, seed, tol, o.id, o.rem);
+    const gType = guessType(shapeStats(r, g));
+    // pareti, pavimento e soffitto escono dall'inquadratura: per loro vale l'analisi della foto intera;
+    // per gli oggetti (comodino, divano, quadro…) vale il riconoscimento intelligente
+    if (sam && sam.levels.length && !['parete', 'pavimento', 'soffitto'].includes(gType)) o.sam = sam;
+    setObjectSps(r, o, o.sam ? baseSps(r, o) : g);
     o.stats = shapeStats(r, o.sps);
     o.type = guessType(o.stats);
     refreshGeometry(r, o);
     return o;
+  }
+
+  // zone di partenza dell'elemento: livello scelto del riconoscimento intelligente, oppure crescita dal punto premuto
+  function baseSps(r, o) {
+    if (!o.sam) return grow(r, o.seed, o.tol, o.id, o.rem);
+    const list = o.sam.levels[o.sam.idx].filter((sp) => !o.rem.has(sp));
+    const inSet = new Uint8Array(r.seg.nl); for (const sp of list) inSet[sp] = 1;
+    if (!inSet[o.seed] && !o.rem.has(o.seed)) { inSet[o.seed] = 1; list.push(o.seed); }
+    fillEnclosed(r, inSet, list, o.id); // maniglie, pomelli, piccoli dettagli dentro l'oggetto
+    return list;
   }
 
   function setObjectSps(r, o, list) {
@@ -640,22 +655,29 @@
   // materiale (mattoni, marmo…), il materiale viene ridisegnato anche qui.
   function buildHole(r, o) {
     const m = o.mask || buildMask(r, o);
-    const pad = 6, EW = r.EW, EH = r.EH, O = r.orig, L = r.seg.labels, SW = r.SW;
+    // il buco è un po' più grande dell'oggetto, soprattutto in basso: piedini e ombra sul pavimento
+    const dil = Math.max(4, Math.round(Math.min(m.w, m.h) * 0.05)), down = Math.round(m.h * 0.12) + dil;
+    const pad = down + 4, EW = r.EW, EH = r.EH, O = r.orig, L = r.seg.labels, SW = r.SW;
     const x0 = Math.max(0, m.x0 - pad), y0 = Math.max(0, m.y0 - pad), x1 = Math.min(EW, m.x0 + m.w + pad), y1 = Math.min(EH, m.y0 + m.h + pad);
     const w = x1 - x0, h = y1 - y0, n = w * h;
     const px = new Uint8ClampedArray(n * 4), inHole = new Uint8Array(n), known = new Uint8Array(n), usable = new Uint8Array(n);
     const srcX = new Int32Array(n).fill(-1), srcY = new Int32Array(n).fill(-1);
     const movable = new Map(r.objects.map((q) => [q.id, q !== o && TYPES[q.type].movable]));
+    // maschera allargata: prima in orizzontale, poi in verticale (più verso il basso)
+    const base = new Uint8Array(n), horiz = new Uint8Array(n);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const gx = x0 + x, gy = y0 + y, mx = gx - m.x0, my = gy - m.y0;
-      let hole = false;
-      for (let j = -3; j <= 3 && !hole; j += 3) for (let i = -3; i <= 3 && !hole; i += 3) {
-        const xx = mx + i, yy = my + j;
-        if (xx >= 0 && yy >= 0 && xx < m.w && yy < m.h && m.a[yy * m.w + xx] > 20) hole = true;
-      }
-      const i = y * w + x, sP = (gy * EW + gx) * 4, d = i * 4;
+      const mx = x0 + x - m.x0, my = y0 + y - m.y0;
+      base[y * w + x] = mx >= 0 && my >= 0 && mx < m.w && my < m.h && m.a[my * m.w + mx] > 20 ? 1 : 0;
+    }
+    for (let y = 0; y < h; y++) { let last = -1e9; for (let x = 0; x < w; x++) { if (base[y * w + x]) last = x; if (x - last <= dil) horiz[y * w + x] = 1; }
+      last = 1e9; for (let x = w - 1; x >= 0; x--) { if (base[y * w + x]) last = x; if (last - x <= dil) horiz[y * w + x] = 1; } }
+    for (let x = 0; x < w; x++) { let last = -1e9; for (let y = 0; y < h; y++) { if (horiz[y * w + x]) last = y; if (y - last <= down) inHole[y * w + x] = 1; }
+      last = 1e9; for (let y = h - 1; y >= 0; y--) { if (horiz[y * w + x]) last = y; if (last - y <= dil) inHole[y * w + x] = 1; } }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const gx = x0 + x, gy = y0 + y, i = y * w + x, sP = (gy * EW + gx) * 4, d = i * 4;
+      const hole = inHole[i] === 1;
       px[d] = O[sP]; px[d + 1] = O[sP + 1]; px[d + 2] = O[sP + 2]; px[d + 3] = 255;
-      inHole[i] = hole ? 1 : 0; known[i] = hole ? 0 : 1;
+      known[i] = hole ? 0 : 1;
       // i pixel di altri oggetti mobili (es. il divano accanto al tavolino) non si usano come sorgente
       const ow = r.owner[L[(gy >> 1) * SW + (gx >> 1)]];
       usable[i] = hole ? 0 : (ow >= 0 && movable.get(ow) ? 0 : 1);
@@ -691,6 +713,7 @@
       remaining -= front.length;
     }
     o.hole = { x0, y0, w, h, px, inHole, srcX, srcY };
+    requestInpaint(r, o);
     return o.hole;
   }
 
@@ -784,6 +807,7 @@
   function composite(r, rect) {
     rect = clipRect(r, rect);
     if (!rect || rect.x1 <= rect.x0 || rect.y1 <= rect.y0) return;
+    r.version = (r.version || 0) + 1;
     const { EW } = r, O = r.orig, D = r.out.data;
     for (let y = rect.y0; y < rect.y1; y++) { const a = (y * EW + rect.x0) * 4, b = (y * EW + rect.x1) * 4; D.set(O.subarray(a, b), a); }
     const moved = (o) => o.edits.removed || o.edits.scale !== 1 || o.edits.dx || o.edits.dy;
@@ -908,18 +932,32 @@
       v.request();
     };
     v.request = () => { needs = true; if (!raf) raf = requestAnimationFrame(frame); };
-    function frame(now) {
-      raf = 0;
-      if (!room || !editor.open) return;
+    const draw = (now, sel) => {
       const vw = room.view;
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.uniform1f(U.yaw, vw.yaw); gl.uniform1f(U.pitch, vw.pitch);
       gl.uniform1f(U.th, Math.tan(vw.fov * PI / 360)); gl.uniform1f(U.asp, canvas.width / canvas.height);
-      gl.uniform1f(U.time, (now - start) / 1000); gl.uniform1f(U.hasSel, v.hasSel ? 1 : 0);
+      gl.uniform1f(U.time, (now - start) / 1000); gl.uniform1f(U.hasSel, sel ? 1 : 0);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    };
+    function frame(now) {
+      raf = 0;
+      if (!room || !editor.open) return;
+      draw(now, v.hasSel);
       needs = false;
       if (v.hasSel) raf = requestAnimationFrame(frame); // fa pulsare il contorno
     }
+    // l'inquadratura attuale senza evidenziazioni, con il lato lungo di 1024 px (per il riconoscimento)
+    v.snapshot = (side) => {
+      draw(performance.now(), false);
+      const W = canvas.width, H = canvas.height, s = side / Math.max(W, H);
+      const w = Math.round(W * s), h = Math.round(H * s);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const g = c.getContext('2d', { willReadFrequently: true });
+      g.drawImage(canvas, 0, 0, w, h);
+      v.request();
+      return { data: g.getImageData(0, 0, w, h).data, w, h };
+    };
     // direzione dello sguardo in un punto dello schermo → coordinate sulla sfera
     v.pick = (clientX, clientY) => {
       const rc = canvas.getBoundingClientRect(), vw = room.view;
@@ -933,6 +971,190 @@
     };
     return v;
   })();
+
+  /* =====================================================================
+     Intelligenza artificiale (in un worker): riconoscimento e ricostruzione
+     ===================================================================== */
+  const AI_WORKER_URL = 'js/ai-worker.js';
+  const ai = (() => {
+    const a = { sam: 'idle', migan: 'idle', samProgress: 0, miganProgress: 0, busy: '' };
+    let worker = null, failed = false, nextId = 1;
+    const pending = new Map();
+    const start = () => {
+      if (worker || failed) return worker;
+      try { worker = new Worker(AI_WORKER_URL); } catch (e) { failed = true; a.sam = a.migan = 'error'; return null; }
+      worker.onmessage = (e) => {
+        const m = e.data;
+        if (m.type === 'progress') { a[m.group + 'Progress'] = m.value; ui.status(); return; }
+        const p = pending.get(m.id); if (!p) return;
+        pending.delete(m.id);
+        if (m.type === 'error') p.reject(new Error(m.message)); else p.resolve(m);
+      };
+      worker.onerror = () => {
+        failed = true;
+        if (a.sam !== 'ready') a.sam = 'error';
+        if (a.migan !== 'ready') a.migan = 'error';
+        for (const p of pending.values()) p.reject(new Error('worker'));
+        pending.clear(); ui.status();
+      };
+      return worker;
+    };
+    a.call = (msg, transfer) => new Promise((resolve, reject) => {
+      if (!start()) { reject(new Error('worker')); return; }
+      const id = nextId++;
+      pending.set(id, { resolve, reject });
+      worker.postMessage(Object.assign({ id }, msg), transfer || []);
+    });
+    a.load = (group) => {
+      if (a[group] !== 'idle') return;
+      a[group] = 'loading'; ui.status();
+      a.call({ type: 'load', group }).then(
+        () => { a[group] = 'ready'; ui.status(); if (group === 'sam') scheduleEncode(300); },
+        () => { a[group] = 'error'; ui.status(); });
+    };
+    return a;
+  })();
+
+  /* ---------- analisi dell'inquadratura (fatta in anticipo, mentre si guarda) ---------- */
+  let viewEnc = null, encBusy = false, encWanted = false, encTimer = 0, encSeq = 0;
+  const sameView = (e, r) => e && e.room === r && Math.abs(e.yaw - r.view.yaw) < 1e-5 && Math.abs(e.pitch - r.view.pitch) < 1e-5 &&
+    Math.abs(e.fov - r.view.fov) < 1e-4 && e.cw === cv.width && e.ch === cv.height && e.version === (r.version || 0);
+  function encodeView() {
+    if (ai.sam !== 'ready' || !room || !editor.open) return null;
+    if (sameView(viewEnc, room)) return viewEnc;
+    if (encBusy) { encWanted = true; return null; }
+    const snap = viewer.snapshot(1024);
+    const e = { key: ++encSeq, room, yaw: room.view.yaw, pitch: room.view.pitch, fov: room.view.fov, cw: cv.width, ch: cv.height, version: room.version || 0, w: snap.w, h: snap.h };
+    encBusy = true;
+    e.promise = ai.call({ type: 'encode', key: e.key, w: snap.w, h: snap.h, data: snap.data }, [snap.data.buffer])
+      .finally(() => { encBusy = false; if (encWanted) { encWanted = false; scheduleEncode(50); } });
+    e.promise.catch(() => {});
+    viewEnc = e;
+    return e;
+  }
+  function scheduleEncode(ms) { clearTimeout(encTimer); encTimer = setTimeout(encodeView, ms); }
+  const waitForView = async () => {
+    for (let i = 0; i < 40; i++) {
+      const e = encodeView();
+      if (e) { await e.promise; if (sameView(e, room)) return e; }
+      else await new Promise((res) => setTimeout(res, 150));
+    }
+    return null;
+  };
+
+  // tabelle trigonometriche alla risoluzione dell'analisi
+  function segTrig(r) {
+    if (r.segTrig) return r.segTrig;
+    const t = { sinLon: new Float32Array(r.SW), cosLon: new Float32Array(r.SW), sinLat: new Float32Array(r.SH), cosLat: new Float32Array(r.SH) };
+    for (let x = 0; x < r.SW; x++) { const lo = (x + 0.5) / r.SW * 2 * PI - PI; t.sinLon[x] = Math.sin(lo); t.cosLon[x] = Math.cos(lo); }
+    for (let y = 0; y < r.SH; y++) { const la = PI / 2 - (y + 0.5) / r.SH * PI; t.sinLat[y] = Math.sin(la); t.cosLat[y] = Math.cos(la); }
+    return (r.segTrig = t);
+  }
+
+  // sagome trovate nell'inquadratura → zone della foto a 360°
+  function masksToSps(r, e, res) {
+    const { n, w, h, masks } = res, nl = r.seg.nl, L = r.seg.labels, T = segTrig(r);
+    const inView = new Int32Array(nl), inMask = Array.from({ length: n }, () => new Int32Array(nl));
+    const th = Math.tan(e.fov * PI / 360), asp = e.cw / e.ch;
+    const cy = Math.cos(e.yaw), sy = Math.sin(e.yaw), cp = Math.cos(e.pitch), sp = Math.sin(e.pitch);
+    const plane = w * h;
+    for (let y = 0; y < r.SH; y++) {
+      const cl = T.cosLat[y], dyw = T.sinLat[y];
+      for (let x = 0; x < r.SW; x++) {
+        const dx = cl * T.sinLon[x], dz = -cl * T.cosLon[x];
+        // dal mondo alla fotocamera: prima l'imbardata, poi l'inclinazione (inverse)
+        const x1 = dx * cy + dz * sy, z1 = -dx * sy + dz * cy;
+        const y2 = dyw * cp + z1 * sp, z2 = -dyw * sp + z1 * cp;
+        if (z2 > -1e-3) continue;
+        const nx = (x1 / -z2) / (th * asp), ny = (y2 / -z2) / th;
+        if (nx <= -1 || nx >= 1 || ny <= -1 || ny >= 1) continue;
+        const mx = Math.floor((nx + 1) / 2 * w), my = Math.floor((1 - ny) / 2 * h), q = my * w + mx;
+        const lab = L[y * r.SW + x];
+        inView[lab]++;
+        for (let k = 0; k < n; k++) if (masks[k * plane + q]) inMask[k][lab]++;
+      }
+    }
+    const out = [];
+    for (let k = 0; k < n; k++) {
+      const list = [];
+      for (let lab = 0; lab < nl; lab++) if (inView[lab] && inMask[k][lab] * 2 >= inView[lab]) list.push(lab);
+      out.push(list);
+    }
+    return out;
+  }
+
+  // riconoscimento intelligente: dal punto premuto all'oggetto intero
+  async function samSelect(x, y, seedLab) {
+    const e = await waitForView();
+    if (!e) return null;
+    const rc = cv.getBoundingClientRect();
+    const px = (x - rc.left) / rc.width * e.w, py = (y - rc.top) / rc.height * e.h;
+    const res = await ai.call({ type: 'decode', key: e.key, points: [[px, py, 1]] });
+    const plane = res.w * res.h, qi = Math.min(res.h - 1, Math.max(0, Math.round(py))) * res.w + Math.min(res.w - 1, Math.max(0, Math.round(px)));
+    // sagome affidabili, che contengono il punto e non coprono mezza inquadratura
+    const cands = [];
+    for (let k = 0; k < res.n; k++) {
+      let area = 0; for (let i = k * plane, end = i + plane; i < end; i++) area += res.masks[i];
+      if (res.iou[k] < 0.8 || !res.masks[k * plane + qi] || area > plane * 0.45 || area < 30) continue;
+      cands.push({ k, area });
+    }
+    if (!cands.length) return null;
+    cands.sort((a, b) => a.area - b.area);
+    const lists = masksToSps(room, e, res);
+    const levels = [];
+    for (const c of cands) {
+      const l = lists[c.k];
+      if (!l.length) continue;
+      if (!l.includes(seedLab)) l.push(seedLab);
+      if (levels.length && levels[levels.length - 1].length === l.length) continue;
+      levels.push(l);
+    }
+    if (!levels.length) return null;
+    // si parte dall'oggetto intero: la sagoma più grande tra quelle affidabili
+    return { levels, idx: levels.length - 1 };
+  }
+
+  // ricostruzione dello sfondo dietro un oggetto spostato o eliminato (MI-GAN)
+  function requestInpaint(r, o) {
+    const hl = o.hole;
+    if (!hl || hl.ai || ai.migan === 'error') return;
+    hl.ai = 'pending';
+    if (ai.migan === 'idle') ai.load('migan');
+    const EW = r.EW, EH = r.EH;
+    const mx = Math.round(hl.w * 0.6) + 32, my = Math.round(hl.h * 0.6) + 32;
+    const cx0 = Math.max(0, hl.x0 - mx), cy0 = Math.max(0, hl.y0 - my), cx1 = Math.min(EW, hl.x0 + hl.w + mx), cy1 = Math.min(EH, hl.y0 + hl.h + my);
+    const cw = cx1 - cx0, ch = cy1 - cy0, s = Math.min(1, 1024 / Math.max(cw, ch));
+    const w = Math.max(8, Math.round(cw * s)), h = Math.max(8, Math.round(ch * s));
+    const full = new ImageData(cw, ch);
+    for (let y = 0; y < ch; y++) full.data.set(r.orig.subarray(((cy0 + y) * EW + cx0) * 4, ((cy0 + y) * EW + cx1) * 4), y * cw * 4);
+    const c1 = document.createElement('canvas'); c1.width = cw; c1.height = ch; c1.getContext('2d').putImageData(full, 0, 0);
+    const c2 = document.createElement('canvas'); c2.width = w; c2.height = h;
+    const g2 = c2.getContext('2d', { willReadFrequently: true }); g2.drawImage(c1, 0, 0, w, h);
+    const rgba = g2.getImageData(0, 0, w, h).data, hole = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      // un pixel ridotto è "da ricostruire" se tocca il buco (con un piccolo margine)
+      const gx0 = cx0 + Math.floor(x / s) - 2, gy0 = cy0 + Math.floor(y / s) - 2, gx1 = cx0 + Math.ceil((x + 1) / s) + 2, gy1 = cy0 + Math.ceil((y + 1) / s) + 2;
+      let in_ = 0;
+      for (let gy = Math.max(gy0, hl.y0); gy < Math.min(gy1, hl.y0 + hl.h) && !in_; gy++)
+        for (let gx = Math.max(gx0, hl.x0); gx < Math.min(gx1, hl.x0 + hl.w); gx++) if (hl.inHole[(gy - hl.y0) * hl.w + gx - hl.x0]) { in_ = 1; break; }
+      hole[y * w + x] = in_;
+    }
+    ai.busy = 'Ricostruisco lo sfondo dietro l\'oggetto…'; ui.status();
+    ai.call({ type: 'inpaint', w, h, rgba, hole }, [rgba.buffer, hole.buffer]).then((res) => {
+      if (o.hole !== hl) return;
+      const c3 = document.createElement('canvas'); c3.width = w; c3.height = h; c3.getContext('2d').putImageData(new ImageData(res.rgba, w, h), 0, 0);
+      const c4 = document.createElement('canvas'); c4.width = cw; c4.height = ch;
+      const g4 = c4.getContext('2d', { willReadFrequently: true }); g4.drawImage(c3, 0, 0, cw, ch);
+      const big = g4.getImageData(0, 0, cw, ch).data;
+      for (let y = 0; y < hl.h; y++) for (let x = 0; x < hl.w; x++) {
+        const i = y * hl.w + x; if (!hl.inHole[i]) continue;
+        const q = ((hl.y0 + y - cy0) * cw + hl.x0 + x - cx0) * 4;
+        hl.px[i * 4] = big[q]; hl.px[i * 4 + 1] = big[q + 1]; hl.px[i * 4 + 2] = big[q + 2];
+      }
+      hl.ai = 'done';
+      if (r === room) composite(r, { x0: hl.x0, y0: hl.y0, x1: hl.x0 + hl.w, y1: hl.y0 + hl.h });
+    }, () => { hl.ai = 'error'; }).finally(() => { ai.busy = ''; ui.status(); });
+  }
 
   /* =====================================================================
      Interfaccia: sezione della pagina + editor a schermo intero
@@ -987,14 +1209,16 @@
     let t = '';
     if (room.note && performance.now() < (room.noteUntil || 0)) t = room.note;
     else if (room.segError) t = 'Non è stato possibile analizzare la foto su questo dispositivo.';
-    else if (!room.seg) t = `Sto riconoscendo gli elementi della stanza… ${Math.round(room.segProgress * 100)}%`;
+    else if (!room.seg) t = `Sto analizzando la stanza… ${Math.round(room.segProgress * 100)}%`;
+    else if (ai.busy) t = ai.busy;
+    else if (ai.sam === 'loading') t = `Preparo il riconoscimento intelligente degli oggetti… ${Math.round(ai.samProgress * 100)}%`;
     statusEl.textContent = t; statusEl.hidden = !t;
   };
 
   /* ---------- annulla ---------- */
   const snapshot = () => {
     if (!room) return;
-    room.undo.push(room.objects.map((o) => ({ id: o.id, seed: o.seed, tol: o.tol, add: [...o.add], rem: [...o.rem], sps: [...o.sps], type: o.type, edits: { ...o.edits } })));
+    room.undo.push(room.objects.map((o) => ({ id: o.id, seed: o.seed, tol: o.tol, add: [...o.add], rem: [...o.rem], sps: [...o.sps], type: o.type, edits: { ...o.edits }, sam: o.sam ? { ...o.sam } : null })));
     if (room.undo.length > 40) room.undo.shift();
     $('#peUndo', el).disabled = false;
   };
@@ -1003,7 +1227,7 @@
     const before = room.objects.reduce((a, o) => unionRect(a, affected(room, o)), null);
     const snap = room.undo.pop();
     room.owner.fill(-1);
-    room.objects = snap.map((s) => { const o = { ...s, add: new Set(s.add), rem: new Set(s.rem), edits: { ...s.edits } }; for (const sp of o.sps) room.owner[sp] = o.id; return o; });
+    room.objects = snap.map((s) => { const o = { ...s, add: new Set(s.add), rem: new Set(s.rem), edits: { ...s.edits }, sam: s.sam ? { ...s.sam } : null }; for (const sp of o.sps) room.owner[sp] = o.id; return o; });
     room.objects.forEach((o) => refreshGeometry(room, o));
     const after = room.objects.reduce((a, o) => unionRect(a, affected(room, o)), null);
     composite(room, unionRect(before, after));
@@ -1076,9 +1300,13 @@
         <button type="button" class="pe-link" id="peResetPos">Rimetti al suo posto</button>
         <button type="button" class="pe-wide pe-danger" id="peRemove">${e.removed ? 'Ripristina elemento' : 'Elimina dalla stanza'}</button>`;
     } else if (activeTab === 'selezione') {
-      h = `<label class="pe-range"><span>Ampiezza della selezione</span><input type="range" id="peTol" min="0" max="100" step="1" value="${o.tol}"></label>
+      h = o.sam
+        ? `<p class="pe-note">Elemento riconosciuto dall'intelligenza artificiale. Se ha preso solo una parte, o troppo, cambia livello.</p>
+           <div class="pe-split"><button type="button" class="pe-wide" id="peSamLess" ${o.sam.idx <= 0 ? 'disabled' : ''}>Più piccolo</button><button type="button" class="pe-wide" id="peSamMore" ${o.sam.idx >= o.sam.levels.length - 1 ? 'disabled' : ''}>Più grande</button></div>`
+        : `<label class="pe-range"><span>Ampiezza della selezione</span><input type="range" id="peTol" min="0" max="100" step="1" value="${o.tol}"></label>`;
+      h += `
         <div class="pe-split"><button type="button" class="pe-wide" id="peBrushAdd">Aggiungi parti</button><button type="button" class="pe-wide" id="peBrushRem">Togli parti</button></div>
-        <p class="pe-note">Se l'elemento non è selezionato tutto, aumenta l'ampiezza o passa il dito sulle parti mancanti.</p>`;
+        <p class="pe-note">Puoi anche passare il dito sulle parti da aggiungere o da togliere.</p>`;
     }
     h += `<div class="pe-foot"><button type="button" class="pe-link" id="peReset">Annulla le modifiche a questo elemento</button></div>`;
     bodyEl.innerHTML = h;
@@ -1132,6 +1360,12 @@
       case 'peMove': setMode('move'); break;
       case 'peResetPos': snapshot(); editObj(o, (e) => { e.dx = 0; e.dy = 0; e.scale = 1; }); renderPanel(); break;
       case 'peRemove': snapshot(); editObj(o, (e) => { e.removed = !e.removed; }); renderPanel(); break;
+      case 'peSamLess': case 'peSamMore': {
+        snapshot(); const before = affected(room, o);
+        o.sam.idx = Math.max(0, Math.min(o.sam.levels.length - 1, o.sam.idx + (b.id === 'peSamMore' ? 1 : -1)));
+        setObjectSps(room, o, baseSps(room, o)); refreshGeometry(room, o);
+        viewer.setSelection(room, o); schedule(unionRect(before, affected(room, o))); renderPanel(); break;
+      }
       case 'peBrushAdd': setMode('brush', true); break;
       case 'peBrushRem': setMode('brush', false); break;
       case 'peReset': snapshot(); editObj(o, (e) => { Object.assign(e, defaultEdits()); }); renderPanel(); break;
@@ -1150,7 +1384,7 @@
     else if (t.id === 'peColor') { editObj(o, (e) => { e.color = t.value; }); }
     else if (t.id === 'peTol') {
       const before = affected(room, o);
-      o.tol = val; setObjectSps(room, o, grow(room, o.seed, o.tol, o.id, o.rem)); refreshGeometry(room, o);
+      o.tol = val; setObjectSps(room, o, baseSps(room, o)); refreshGeometry(room, o);
       viewer.setSelection(room, o); schedule(unionRect(before, affected(room, o)));
     }
   });
@@ -1195,9 +1429,9 @@
 
   const cancelPress = () => { if (press) { clearTimeout(press.timer); press = null; } ring.classList.remove('is-on'); };
 
-  function longPress(x, y) {
+  async function longPress(x, y) {
     ring.classList.remove('is-on');
-    if (!room.seg) { ui.status(); statusEl.textContent = 'Un attimo: sto ancora riconoscendo gli elementi della stanza.'; statusEl.hidden = false; return; }
+    if (!room.seg) { ui.status(); statusEl.textContent = 'Un attimo: sto ancora analizzando la stanza.'; statusEl.hidden = false; return; }
     const p = viewer.pick(x, y);
     const sx = Math.min(room.SW - 1, Math.floor(p.u * room.SW)), sy = Math.min(room.SH - 1, Math.max(0, Math.floor(p.v * room.SH)));
     const lab = room.seg.labels[sy * room.SW + sx];
@@ -1205,7 +1439,19 @@
     const ow = room.owner[lab];
     if (editor.sel && editor.sel.id !== ow) closeSelection();
     let o = ow >= 0 ? room.objects.find((q) => q.id === ow) : null;
-    if (!o) { o = makeObject(room, lab, 45); activeTab = TYPES[o.type].mats.length ? 'materiale' : 'colore'; }
+    if (!o) {
+      const r0 = room;
+      let sam = null;
+      if (ai.sam === 'ready') {
+        ai.busy = 'Riconosco l\'oggetto…'; ui.status();
+        ring.classList.add('is-wait');
+        try { sam = await samSelect(x, y, lab); } catch (e) { sam = null; }
+        ai.busy = ''; ring.classList.remove('is-wait'); ui.status();
+        if (room !== r0 || !editor.open || room.owner[lab] >= 0) return;
+      }
+      o = makeObject(room, lab, 45, sam);
+      activeTab = TYPES[o.type].mats.length ? 'materiale' : 'colore';
+    }
     select(o);
   }
 
@@ -1221,7 +1467,7 @@
       else if (ow === o.id && lab !== o.seed) { o.rem.add(lab); o.add.delete(lab); changed = true; }
     }
     if (!changed) return;
-    setObjectSps(room, o, grow(room, o.seed, o.tol, o.id, o.rem)); refreshGeometry(room, o);
+    setObjectSps(room, o, baseSps(room, o)); refreshGeometry(room, o);
     viewer.setSelection(room, o); schedule(unionRect(before, affected(room, o)));
   }
 
@@ -1241,6 +1487,7 @@
     } else if (editor.mode === 'brush') {
       snapshot(); brushAt(ev.clientX, ev.clientY);
     } else {
+      encodeView(); // il riconoscimento comincia subito, mentre si tiene premuto
       press = { timer: setTimeout(() => { const p = press; press = null; if (p) longPress(p.x, p.y); }, HOLD_MS), x: ev.clientX, y: ev.clientY };
       ring.style.left = ev.clientX + 'px'; ring.style.top = ev.clientY + 'px';
       ring.classList.remove('is-on'); void ring.offsetWidth; ring.classList.add('is-on');
@@ -1252,7 +1499,7 @@
     if (pinch && pointers.size === 2) {
       const [a, b] = [...pointers.values()];
       room.view.fov = Math.min(115, Math.max(30, pinch.fov * pinch.d / Math.max(10, Math.hypot(a.x - b.x, a.y - b.y))));
-      viewer.request(); return;
+      viewer.request(); scheduleEncode(700); return;
     }
     if (!drag) return;
     const tot = Math.hypot(ev.clientX - drag.sx, ev.clientY - drag.sy);
@@ -1268,7 +1515,7 @@
       const k = (room.view.fov * PI / 180) / cv.clientHeight;
       room.view.yaw -= (ev.clientX - drag.x) * k;
       room.view.pitch = Math.max(-1.45, Math.min(1.45, room.view.pitch + (ev.clientY - drag.y) * k));
-      viewer.request();
+      viewer.request(); scheduleEncode(700);
     }
     drag.x = ev.clientX; drag.y = ev.clientY;
   });
@@ -1283,7 +1530,7 @@
   cv.addEventListener('wheel', (ev) => {
     ev.preventDefault();
     room.view.fov = Math.min(115, Math.max(30, room.view.fov * Math.exp(ev.deltaY * 0.0012)));
-    viewer.request();
+    viewer.request(); scheduleEncode(700);
   }, { passive: false });
   el.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape') { if (editor.mode !== 'look') setMode('look'); else if (editor.sel) closeSelection(); else closeEditor(); }
@@ -1303,7 +1550,7 @@
     if (!r.viewSet) { r.view.fov = cv.clientWidth < cv.clientHeight ? 105 : 80; r.viewSet = true; }
     viewer.resize(); viewer.setRoom(r);
     if (r.seg) viewer.setSelection(r, null);
-    select(null); setMode('look'); ui.status();
+    select(null); setMode('look'); ai.load('sam'); scheduleEncode(400); ui.status();
     if (r.note && !r.noteShown) { r.noteShown = true; r.noteUntil = performance.now() + 7000; setTimeout(ui.status, 7100); }
     ui.status();
     if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen().catch(() => {});
@@ -1358,7 +1605,7 @@
     drop.addEventListener('drop', (ev) => { if (ev.dataTransfer.files.length) addFiles(ev.dataTransfer.files); });
   }
   // accesso per i test automatici
-  section.zbPlanner = { get room() { return room; }, get sel() { return editor.sel; } };
+  section.zbPlanner = { get room() { return room; }, get sel() { return editor.sel; }, get ai() { return ai; } };
 
   demoBtn && demoBtn.addEventListener('click', async () => {
     const existing = rooms.find((r) => r.demo);

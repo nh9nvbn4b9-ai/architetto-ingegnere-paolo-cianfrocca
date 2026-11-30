@@ -122,6 +122,11 @@ html.pe-lock, html.pe-lock body { overflow: hidden; }
 .pe-ring.is-on { opacity: 1; transition: opacity .2s .15s; }
 .pe-ring.is-on circle { animation: pe-fill 2s linear forwards; }
 @keyframes pe-fill { to { stroke-dashoffset: 0; } }
+/* mentre l'intelligenza artificiale riconosce l'oggetto, l'anello gira */
+.pe-ring.is-wait { opacity: 1; }
+.pe-ring.is-wait svg { animation: pe-spin .9s linear infinite; }
+.pe-ring.is-wait circle { animation: none; stroke-dashoffset: 120; }
+@keyframes pe-spin { to { transform: rotate(270deg); } }
 
 .pe-modebar {
   position: absolute; left: 50%; top: calc(76px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 3;

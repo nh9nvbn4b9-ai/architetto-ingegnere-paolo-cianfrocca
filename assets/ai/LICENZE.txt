@@ -1,0 +1,26 @@
+Modelli e librerie usati da "Progetta la tua casa"
+=================================================
+
+I file di questa cartella vengono eseguiti nel browser del visitatore.
+I file .bin sono parti di modelli ONNX divise in pezzi da meno di 15 MB:
+il sito li ricongiunge prima dell'uso.
+
+sam-encoder.part*.bin
+  MobileSAM, codificatore delle immagini (TinyViT).
+  Licenza Apache-2.0 — https://github.com/ChaoningZhang/MobileSAM
+  File ONNX preso dal pacchetto npm @geti-ui/smart-tools 1.7.1 (Apache-2.0),
+  file originale "mobile_sam.encoder.onnx".
+
+sam-decoder.part*.bin
+  Segment Anything (Meta AI), decodificatore delle maschere ViT-H.
+  Licenza Apache-2.0 — https://github.com/facebookresearch/segment-anything
+  File ONNX preso dal pacchetto npm @geti-ui/smart-tools 1.7.1 (Apache-2.0),
+  file originale "sam_vit_h_4b8939.decoder.onnx".
+
+migan.part*.bin
+  MI-GAN (Picsart AI Research), ricostruzione delle parti nascoste.
+  Licenza MIT — https://github.com/Picsart-AI-Research/MI-GAN
+  File "migan_pipeline_v2.onnx" preso dal pacchetto npm migan-onnx 1.0.0.
+
+ort.wasm.min.js, ort-wasm-simd.wasm
+  ONNX Runtime Web 1.17.3 — Licenza MIT — https://github.com/microsoft/onnxruntime
