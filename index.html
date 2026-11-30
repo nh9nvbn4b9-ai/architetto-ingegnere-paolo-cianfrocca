@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="preload" as="image" href="assets/frames/f001.webp">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -46,7 +47,7 @@
   <main>
     <!-- ============ HOME ============ -->
     <section class="hero" id="home">
-      <canvas class="hero-scene" id="scene" aria-label="Animazione interattiva: una villa si costruisce sul terreno muovendo il mouse"></canvas>
+      <div class="hero-backdrop" aria-hidden="true"></div>
 
       <div class="hero-grid">
         <div class="hero-copy">
@@ -57,22 +58,22 @@
             <a href="#progetta" class="btn btn-ghost">Progetta la tua casa</a>
           </div>
         </div>
-      </div>
 
-      <div class="build-ui">
-        <span class="hint" id="hint">
-          <span class="hint-dot" aria-hidden="true"></span>
-          <span class="hint-desktop">Muovi il mouse per costruire la casa</span>
-          <span class="hint-touch">Trascina il dito per costruire la casa</span>
-        </span>
-        <div class="build-status">
-          <span class="phase" id="phase" aria-live="polite">Il terreno</span>
-          <button class="replay" id="replay" type="button" hidden>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
-            Ricostruisci
-          </button>
-        </div>
-        <span class="progress" aria-hidden="true"><span id="progressBar"></span></span>
+        <figure class="stage" id="stage">
+          <canvas id="scrub" role="img" aria-label="Animazione: una villa prende forma dal terreno fino agli interni"></canvas>
+          <figcaption class="stage-ui">
+            <span class="hint" id="hint">
+              <span class="hint-dot" aria-hidden="true"></span>
+              <span class="hint-desktop">Muovi il mouse per costruire la casa</span>
+              <span class="hint-touch">Trascina il dito sull'immagine</span>
+            </span>
+            <button class="replay" id="replay" type="button" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+              Rivedi
+            </button>
+            <span class="progress" aria-hidden="true"><span id="progressBar"></span></span>
+          </figcaption>
+        </figure>
       </div>
 
       <a href="#chi-siamo" class="scroll-cue" aria-label="Vai a Chi siamo"><span></span></a>
@@ -248,8 +249,7 @@
     </div>
   </footer>
 
-  <script src="js/vendor/three.min.js" defer></script>
-  <script src="js/hero3d.js" defer></script>
+  <script src="js/scrub.js" defer></script>
   <script src="js/main.js" defer></script>
 </body>
 </html>
