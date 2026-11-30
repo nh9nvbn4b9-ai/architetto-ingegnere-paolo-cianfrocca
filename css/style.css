@@ -326,18 +326,6 @@ body.menu-open .menu-scrim { opacity: 1; pointer-events: auto; }
 
 /* ---------- Progetta ---------- */
 .design { background: var(--bg-2); }
-.soon {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px;
-  padding: 28px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
-  color: var(--muted);
-}
-.soon p { margin: 0; }
-.soon-badge {
-  display: inline-flex; align-items: center; gap: 10px;
-  padding: 8px 16px; border: 1px solid var(--accent); border-radius: 999px;
-  color: var(--accent); font-size: 12px; letter-spacing: .18em; text-transform: uppercase;
-}
-.soon-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: pulse 1.8s infinite; }
 
 /* ---------- Contatti ---------- */
 .appointment {
@@ -459,5 +447,5 @@ body.menu-open .menu-scrim { opacity: 1; pointer-events: auto; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .reveal { opacity: 1; transform: none; transition: none; }
-  .hint-dot, .soon-badge::before, .scroll-cue span { animation: none; }
+  .hint-dot, .scroll-cue span { animation: none; }
 }

@@ -12,6 +12,7 @@
   <link rel="preload" as="image" href="assets/frames-hd/f001.webp" media="(min-width: 861px)">
   <link rel="preload" as="image" href="assets/frames/f001.webp" media="(max-width: 860px)">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/progetta.css">
 </head>
 <body>
 
@@ -171,11 +172,35 @@
         <header class="section-head reveal">
           <p class="eyebrow">04 — Progetta la tua casa</p>
           <h2 class="section-title">Progetta la tua <em>casa</em></h2>
+          <p class="section-lead">Carica una foto sferica della tua stanza ed entra nell'ambiente a 360°. Tieni premuto su un divano, una parete o un quadro: puoi cambiarne colore, materiale, grandezza e posizione.</p>
         </header>
-        <div class="soon reveal">
-          <span class="soon-badge">In arrivo</span>
-          <p>Questa sezione è in preparazione.</p>
+
+        <div class="planner reveal">
+          <div class="planner-drop" id="plannerDrop" tabindex="-1">
+            <span class="planner-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17"/><ellipse cx="24" cy="24" rx="7" ry="17"/><path d="M7 24h34"/></svg>
+            </span>
+            <p class="planner-title">Carica la foto a 360° della tua stanza</p>
+            <p class="planner-sub">Trascinala qui oppure sceglila dal dispositivo. Formato consigliato 2:1 (JPG o PNG), come quello delle fotocamere sferiche o della funzione panorama del telefono.</p>
+            <div class="planner-ctas">
+              <label class="btn btn-primary planner-file">
+                <input type="file" id="panoInput" accept="image/*" multiple>
+                Scegli le foto
+              </label>
+              <button type="button" class="btn btn-ghost" id="demoRoom">Prova con una stanza di esempio</button>
+            </div>
+            <p class="planner-msg" id="plannerMsg" role="alert" hidden></p>
+            <p class="planner-privacy">Le foto restano sul tuo dispositivo: non vengono inviate a nessun server.</p>
+          </div>
+
+          <ol class="planner-steps">
+            <li><span class="method-n">1</span><div><h3>Carica</h3><p>Il sistema adatta la foto a una sfera a 360° e riconosce gli elementi della stanza.</p></div></li>
+            <li><span class="method-n">2</span><div><h3>Esplora</h3><p>A schermo intero, trascina per guardarti intorno e avvicina con due dita o con la rotellina.</p></div></li>
+            <li><span class="method-n">3</span><div><h3>Modifica</h3><p>Tieni premuto 2 secondi su un elemento: si seleziona tutto intero e puoi cambiarlo come vuoi.</p></div></li>
+          </ol>
         </div>
+
+        <div class="planner-rooms" id="plannerRooms" hidden></div>
       </div>
     </section>
 
@@ -251,6 +276,7 @@
   </footer>
 
   <script src="js/scrub.js" defer></script>
+  <script src="js/progetta.js" defer></script>
   <script src="js/main.js" defer></script>
 </body>
 </html>
