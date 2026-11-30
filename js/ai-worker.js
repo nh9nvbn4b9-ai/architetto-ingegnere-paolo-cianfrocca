@@ -7,15 +7,17 @@
 'use strict';
 
 const BASE = new URL('../assets/ai/', self.location.href).href;
+// estensione delle parti dei modelli (sul sito .bin; dove servono altri tipi di file si può cambiare)
+const EXT = new URL(self.location.href).searchParams.get('ext') || 'bin';
 importScripts(BASE + 'ort.wasm.min.js');
 ort.env.wasm.wasmPaths = BASE;
 ort.env.wasm.numThreads = 1;
 ort.env.wasm.proxy = false;
 
 const MODELS = {
-  encoder: { parts: ['sam-encoder.part0.bin', 'sam-encoder.part1.bin', 'sam-encoder.part2.bin'], size: 28106856 },
-  decoder: { parts: ['sam-decoder.part0.bin', 'sam-decoder.part1.bin'], size: 16509322 },
-  migan: { parts: ['migan.part0.bin', 'migan.part1.bin', 'migan.part2.bin'], size: 28079181 },
+  encoder: { parts: ['sam-encoder.part0', 'sam-encoder.part1', 'sam-encoder.part2'], size: 28106856 },
+  decoder: { parts: ['sam-decoder.part0', 'sam-decoder.part1'], size: 16509322 },
+  migan: { parts: ['migan.part0', 'migan.part1', 'migan.part2'], size: 28079181 },
 };
 const GROUPS = { sam: ['encoder', 'decoder'], migan: ['migan'] };
 
@@ -29,7 +31,7 @@ async function fetchModel(name, onBytes) {
   const m = MODELS[name], out = new Uint8Array(m.size);
   let off = 0;
   for (const p of m.parts) {
-    const res = await fetch(BASE + p);
+    const res = await fetch(BASE + p + '.' + EXT);
     if (!res.ok) throw new Error(`Download non riuscito (${res.status}) per ${p}`);
     if (res.body && res.body.getReader) {
       const reader = res.body.getReader();
